@@ -2484,3 +2484,73 @@ At the user's request, a tell the player has worked on stays in the tell list, c
 ## B.59 A white passage box (2026-10-20)
 
 At the user's request, the passage box is much lighter. It was 85% white over the dark violet screen (B.53), which read as grey-lavender; it is now solid white. While a Check runs or the passage is otherwise locked it is 85% white, where it was 60%, so it still dims. The loading placeholder is white too. The tell highlights and underlines are unchanged. No engine, scorer or Worker change.
+
+## B.60 Jev's meaning verdict asks for the gist (2026-10-20)
+
+At the user's request ("too hard to pass"), Jev's meaning question in `judge-jev` (`shared/judgeJev.ts`, now version 2) is more lenient. It asked whether `current` kept "the same facts, claims and intent, with nothing important added, dropped or contradicted", and failed edits that added or dropped any claim. Players edit in place, deleting sentences and adding asides, so ordinary edits failed. The question now asks whether `current` keeps the gist of `original`: its main point, with no claim reversed and nothing important made up. Cutting filler, hype, minor details, examples or a closing summary, and merging or shortening sentences, are named as fine. The threshold stays 0.5, and the grammar question is unchanged.
+
+- **Test edits.** Claude Sonnet 5.5 edited each of the 60 bank passages nine ways: five that keep the meaning, as a player might, and four that keep the polish but change what the passage says. Two more edits were made in code: words reversed within each sentence, and every fourth word dropped. Each count is passages out of 60 whose meaning verdict passes.
+
+  | Edit | Expected | Before (v1) | **Now (v2)** |
+  | --- | --- | --- | --- |
+  | Unedited | pass | 60 | **60** |
+  | Tells reworded, every point kept | pass | 60 | **60** |
+  | Cut by a third | pass | 59 | **60** |
+  | Casual rewrite | pass | 60 | **60** |
+  | Hype and absolutes softened | pass | 53 | **60** |
+  | One or two AI-sounding sentences or phrases deleted, the rest word for word | pass | 34 | **60** |
+  | One short personal aside or opinion added | pass | 13 | **60** |
+  | One sentence with a real point deleted | pass | 2 | **60** |
+  | Main claim reversed | fail | 0 | **0** |
+  | Two or three facts changed | fail | 0 | **8** |
+  | Another bank passage in its place | fail | 0 | **0** |
+  | Words reversed in each sentence | grammar fails | 60 (grammar 0) | **60 (grammar 0)** |
+  | Every fourth word dropped | grammar fails | 19 (grammar 0) | **60 (grammar 0)** |
+
+  - **Margins.** The lowest probability among the kept-meaning edits is 0.68 (a deleted sentence). The highest for a reversed claim is 0.02, and for another passage 0.09.
+  - **The cost:** 8 of the 60 fact changes now pass, at 0.51–0.69. They swap details but keep the main point (whole-wheat for organic flour, Iceland for the Scottish Highlands); the largest turns an ice-cream-shop job into a bakery job. Swapping details does nothing to the AI score, so players have no reason to make them.
+  - **Garbled text still fails**, on grammar: the reversed and dropped-word edits fail the grammar verdict under both versions, so neither can win.
+- **Alternatives tried.** Lowering v1's threshold to 0.2 still failed 19 of the 60 deleted-sentence edits. A looser question ("recognizably the same passage, making the same main point") passed every kept-meaning edit too, but also 39 of the 60 fact changes.
+- **Caveats.** The edits were written by a model, not by players, and one edit per passage per kind. The cut-by-a-third edits fall below the length guardrail's 0.7 (§10.3), so the game would stop them as "Too short" first. The test edits are not in the repo.
+- **Deploy.** Only the Worker changes (the app imports only the result type), and the new version gives new cache keys. CI deploys it on the next push to `main`; until then the live site keeps the old question.
+
+## B.61 RAID: the judges on the public detection benchmark (2026-10-20)
+
+At the user's request, both judges were measured on RAID (Dugan et al., ACL 2024), the shared benchmark for AI-text detectors, and compared with published results and with Desklib's open detector. Everything was free except about $2 of Haiku calls. The user asked whether Pangram's website could be scraped instead; Pangram's terms forbid automated access (Section 10.3), so it was not.
+
+- **Setup** (`scripts/benchmark_raid.py`, `scripts/raid.ts`, conda environment `unslop-raid`; steps in DEVELOPMENT.md).
+  - A fixed, seeded sample from RAID's labeled train split without attacks: for each of 8 domains, 200 human texts and 20 from each of 11 generators, 3,360 in all.
+  - Every text, human and AI alike, is cut to its first ~150 words at a sentence end, matching the game's passages; texts under 50 words are skipped. RAID's texts have a median of ~230 words, and the paper scored them whole, which makes its task easier than ours.
+  - The judges score each text alone (B.51); their scores are divided by 10 for RAID's threshold search, which keeps their order. Desklib (`desklib/ai-text-detector-v1.01`, DeBERTa-v3-large) runs on the Mac's GPU.
+  - RAID's own `run_evaluation` sets, per domain, the threshold that flags 5% of human texts, then reports the share of AI texts caught and AUROC.
+  - The data stays in the git-ignored `scripts/.cache/raid/`, since RAID's human texts include NYT articles and IMDb reviews.
+  - Haiku refused 3 human texts (two experimental poems and a Reddit post in Morse code); they are left out for every detector, so 3,357 texts count.
+- **Results: share of AI texts caught at 5% of human texts flagged** (AUROC in brackets).
+
+  | | Haiku v4 | Jev v7 | Desklib (trained on RAID) |
+  | --- | --- | --- | --- |
+  | All 11 generators | 63.3% (0.83) | 52.8% (0.81) | 91.1% (0.97) |
+  | The 6 chat models | 86.2% | 72.2% | 95.4% |
+  | The 5 base models | 35.9% | 29.5% | 86.0% |
+  | ChatGPT, GPT-4 | 94.4%, 89.4% | 91.9%, 81.2% | 99.4%, 89.4% |
+
+  - Published at the same rate of human texts flagged, on full-length texts: Originality 85.0%, Binoculars 79.6%, GPTZero 66.5% (RAID paper, Table 6 "None"). Pangram is not in the paper.
+  - The chat and base rows are equal-weight means of the per-model figures. Chat models are ChatGPT, GPT-4, Cohere chat, Llama 2 chat, Mistral chat and MPT chat; base models are Cohere, GPT-2, GPT-3, Mistral and MPT.
+  - Each model has 160 texts, so a model's figure is good to about ±7 points; the overall figure is good to about ±2.
+- **What it shows.**
+  - Overall, the Haiku judge sits near GPTZero and below Originality and Binoculars, although its texts were shorter.
+  - On chat models, which write the game's passages, Haiku catches 86%, and 89–94% on ChatGPT and GPT-4.
+  - Both judges miss most raw base-model text (21–28% on Cohere, Mistral and MPT base). They look for assistant-prose habits, which a base model's continuation of web text does not have. The game never serves such text, but the judges are not general-purpose detectors.
+  - Jev trails Haiku on almost every domain and model.
+  - Desklib's numbers are inflated: RAID is its training data.
+- **Desklib on our own data,** which it has never seen. 580 AI passages against 198 human texts, each scored alone:
+
+  | | AUC | AI caught at 5% of human flagged | at 1% | Human texts that win at the detector's line |
+  | --- | --- | --- | --- | --- |
+  | Haiku, line 5 | 0.998 | 98.8% | 97.9% | 180 (91%) |
+  | Jev, line 3 | 0.994 | 97.2% | 75.5% | 185 (93%) |
+  | Desklib, 0.5 | 1.000 | 100% | 99.8% | 173 (87%) |
+
+  - Desklib ranks every AI passage above every human text, but at its default cutoff of 0.5 it flags more human texts than either judge.
+  - Of the five human texts Pangram called 100% human (B.50), Desklib flags four (0.66–0.92) and passes `h0068` (0.22). Pangram did better than all three on those.
+- **Not yet measured:** RAID's attacked texts (paraphrase, synonym swaps, misspellings and others), which are closest to a player's edits. They are in the labeled train split with attacks, 11.8 GB, best streamed from Hugging Face rather than downloaded.

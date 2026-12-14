@@ -9,3 +9,4 @@ dist/
 
 # script artefacts: raw downloads and cached model results
 scripts/.cache/
+__pycache__/

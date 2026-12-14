@@ -20,16 +20,18 @@ export type JudgeJevPayload = { original: string; current: string };
 const PASS = 0.5;
 
 const QUESTIONS: Record<"meaning" | "grammar", JevQuestion> = {
+  // The gist, not every claim: players cut sentences and add asides (spec B.60).
   meaning: {
     type: "noul",
     instructions:
-      "Does `current` keep the meaning of `original`: the same facts, claims and " +
-      "intent, with nothing important added, dropped or contradicted? Rewording, a " +
-      "different tone or style, and cutting filler do not change the meaning.",
+      "Does `current` keep the gist of `original`: its main point, with no claim " +
+      "reversed and nothing important made up? Rewording, a different tone or style, " +
+      "shorter or merged sentences, and cutting filler, hype, minor details, examples " +
+      "or a closing summary are all fine.",
     criteria: {
-      true: "`current` says essentially what `original` says.",
+      true: "`current` gets across the same main point as `original`, even if shorter.",
       false:
-        "`current` adds, drops or changes facts or claims, says something else, or is nonsense.",
+        "`current` contradicts `original`, changes its key facts, makes a different point, or is nonsense.",
     },
   },
   grammar: {
@@ -68,7 +70,7 @@ function probability(answers: Record<string, number>, id: string): number {
 
 export const judgeJevTask: CallTask<JudgeJevPayload, JudgeJevResult> = {
   id: "judge-jev",
-  version: 1,
+  version: 2,
   model: scoreJevTask.model,
 
   validatePayload: (input) => validateTexts(input, ["original", "current"]),

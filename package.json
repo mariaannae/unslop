@@ -21,7 +21,8 @@
     "originals": "tsx --env-file-if-exists=worker/.dev.vars scripts/buildHumanOriginals.ts",
     "harness": "tsx --env-file-if-exists=worker/.dev.vars scripts/evalHarness.ts",
     "generate": "tsx --env-file-if-exists=worker/.dev.vars scripts/generateBank.ts",
-    "pangram": "tsx --env-file-if-exists=worker/.dev.vars scripts/comparePangram.ts"
+    "pangram": "tsx --env-file-if-exists=worker/.dev.vars scripts/comparePangram.ts",
+    "raid": "tsx --env-file-if-exists=worker/.dev.vars scripts/raid.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.129.0",
